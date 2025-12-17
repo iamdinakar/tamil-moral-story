@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>மழை நிமிடம் — ஒரு முழுத்திரை தமிழ் மோரல் கதை</title>
+  <style>
+    :root{
+      --bg0:#070b14;
+      --bg1:#0a1530;
+      --glass: rgba(255,255,255,.08);
+      --glass2: rgba(255,255,255,.12);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.66);
+      --accent: rgba(147,197,253,.95);
+      --good: rgba(134,239,172,.95);
+      --warn: rgba(253,230,138,.95);
+      --bad: rgba(252,165,165,.95);
+      --shadow: 0 24px 80px rgba(0,0,0,.45);
+      --r: 18px;
+      --r2: 26px;
+
+      --safeT: env(safe-area-inset-top);
+      --safeB: env(safe-area-inset-bottom);
+      --safeL: env(safe-area-inset-left);
+      --safeR: env(safe-area-inset-right);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      background: radial-gradient(1200px 720px at 12% 12%, rgba(147,197,253,.16), transparent 60%),
+                  radial-gradient(900px 680px at 88% 18%, rgba(134,239,172,.10), transparent 55%),
+                  linear-gradient(180deg, var(--bg0), var(--bg1));
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans Tamil", "Noto Sans", Arial, sans-serif;
+      overflow:hidden;
+    }
+
+    /* Fullscreen stage */
+    .stage{
+      position:fixed; inset:0;
+      display:flex;
+      align-items:stretch;
+      justify-content:stretch;
+    }
+    canvas#fx{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      display:block;
+    }
+    .veil{
+      position:absolute; inset:0;
+      background:
+        radial-gradient(1100px 520px at 20% 18%, rgba(255,255,255,.10), transparent 58%),
+        radial-gradient(900px 520px at 86% 22%, rgba(255,255,255,.06), transparent 58%),
+        linear-gradient(180deg, rgba(0,0,0,.06), rgba(0,0,0,.46));
+      pointer-events:none;
+    }
+
+    /* HUD */
+    .hud{
+      position:absolute;
+      inset: 0;
+      padding: calc(14px + var(--safeT)) calc(14px + var(--safeR)) calc(14px + var(--safeB)) calc(14px + var(--safeL));
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      gap: 12px;
+      pointer-events:none;
+    }
+
+    .topRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      pointer-events:none;
+    }
+
+    .brand{
+      pointer-events:none;
+      display:flex; flex-direction:column; gap:4px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 50px rgba(0,0,0,.30);
+      max-width: min(560px, calc(100vw - 120px));
+      overflow:hidden;
+    }
+    .brand .k{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .brand .t{ font-size:14px; font-weight:800; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .hudBtns{
+      pointer-events:auto;
+      display:flex; gap:10px;
+      align-items:center;
+    }
+    .iconBtn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      display:grid; place-items:center;
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 50px rgba(0,0,0,.30);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+    }
+    .iconBtn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+    .iconBtn:active{ transform: translateY(0) scale(.99); }
+    .iconBtn[aria-pressed="true"]{ border-color: rgba(147,197,253,.35); background: rgba(147,197,253,.10); }
+    .icon{
+      width: 20px; height:20px;
+      opacity:.92;
+    }
+
+    /* Progress dots */
+    .dots{
+      pointer-events:none;
+      display:flex; gap:8px;
+      align-items:center;
+      justify-content:center;
+    }
+    .dot{
+      width: 8px; height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
+    }
+    .dot.on{ background: rgba(147,197,253,.70); border-color: rgba(147,197,253,.28); }
+    .dot.done{ background: rgba(134,239,172,.62); border-color: rgba(134,239,172,.22); }
+
+    /* Main dialogue zone */
+    .center{
+      pointer-events:none;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      gap: 12px;
+      align-items:stretch;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .bubble{
+      pointer-events:none;
+      align-self:flex-start;
+      max-width: min(720px, 100%);
+      background: rgba(10,14,24,.64);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius: 22px;
+      padding: 14px 14px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      position:relative;
+      transform-origin: left bottom;
+      opacity:0;
+      transform: translateY(10px) scale(.985);
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .bubble.show{ opacity:1; transform: translateY(0) scale(1); }
+
+    .bubble.right{ align-self:flex-end; transform-origin: right bottom; }
+    .bubble.center{ align-self:center; transform-origin: center bottom; max-width: min(820px, 100%); }
+
+    .head{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin-bottom:8px;
+    }
+    .who{
+      display:flex; align-items:center; gap:10px;
+      color: var(--muted);
+      font-size: 13px;
+      min-width: 0;
+    }
+    .avatar{
+      width: 28px; height: 28px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.14);
+      display:grid; place-items:center;
+      overflow:hidden;
+      flex: 0 0 auto;
+    }
+    .avatar svg{ width: 18px; height: 18px; opacity:.92; }
+    .name{
+      color: var(--text);
+      font-weight: 900;
+      letter-spacing:.2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-width: 320px;
+    }
+    .meta{
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+      flex: 0 0 auto;
+    }
+
+    .line{
+      font-size: clamp(18px, 2.2vw, 24px);
+      line-height: 1.58;
+      letter-spacing: .12px;
+      white-space: pre-wrap;
+    }
+    .sub{
+      margin-top:10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height:1.45;
+    }
+
+    /* Choice deck */
+    .bottom{
+      pointer-events:auto;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      align-items:stretch;
+    }
+
+    .meterWrap{
+      pointer-events:none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 50px rgba(0,0,0,.28);
+    }
+    .meter{
+      height: 10px;
+      flex: 1 1 auto;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+      min-width: 120px;
+    }
+    .meter > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(147,197,253,.85), rgba(134,239,172,.85));
+      border-radius: 999px;
+      transition: width .18s ease;
+    }
+    .meterText{
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+      flex: 0 0 auto;
+    }
+
+    .choices{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+    }
+    .choice{
+      flex: 1 1 240px;
+      text-align:left;
+      padding: 14px 14px 12px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      cursor:pointer;
+      box-shadow: 0 18px 60px rgba(0,0,0,.28);
+      backdrop-filter: blur(10px);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .choice:hover{ transform: translateY(-1px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+    .choice:active{ transform: translateY(0) scale(.99); }
+    .choice[disabled]{ opacity:.45; cursor:not-allowed; transform:none !important; }
+    .choice .t{ font-weight: 900; letter-spacing:.2px; }
+    .choice .s{ margin-top:7px; color: var(--muted); font-size: 13px; line-height:1.45; }
+    .tag{
+      position:absolute; top:10px; right:10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(10,14,24,.45);
+      color: var(--muted);
+    }
+    .tag.good{ color: rgba(134,239,172,.95); border-color: rgba(134,239,172,.22); }
+    .tag.bad{ color: rgba(252,165,165,.95); border-color: rgba(252,165,165,.22); }
+    .tag.neu{ color: rgba(253,230,138,.95); border-color: rgba(253,230,138,.22); }
+
+    .primaryRow{
+      display:flex;
+      justify-content:flex-end;
+      gap: 10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-weight: 900;
+      letter-spacing:.2px;
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.28);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+    .btn:active{ transform: translateY(0) scale(.99); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(147,197,253,.22), rgba(147,197,253,.10));
+      border-color: rgba(147,197,253,.28);
+    }
+    .btn.good{
+      background: linear-gradient(180deg, rgba(134,239,172,.18), rgba(134,239,172,.08));
+      border-color: rgba(134,239,172,.22);
+    }
+    .btn[disabled]{ opacity:.45; cursor:not-allowed; transform:none !important; }
+
+    /* Intro overlay */
+    .overlay{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      padding: calc(18px + var(--safeT)) calc(18px + var(--safeR)) calc(18px + var(--safeB)) calc(18px + var(--safeL));
+      background: radial-gradient(900px 520px at 20% 20%, rgba(147,197,253,.18), transparent 55%),
+                  linear-gradient(180deg, rgba(0,0,0,.62), rgba(0,0,0,.66));
+      backdrop-filter: blur(12px);
+      z-index: 50;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .overlay.hidden{ opacity:0; pointer-events:none; transform: translateY(6px); }
+
+    .panel{
+      width: min(820px, 100%);
+      border-radius: 28px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow: 0 30px 120px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .panelTop{
+      padding: 18px 18px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .panelTop .k{ font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+    .panelTop .h{
+      margin-top:6px;
+      font-size: clamp(22px, 3.0vw, 34px);
+      font-weight: 950;
+      letter-spacing:.2px;
+    }
+    .panelBody{
+      padding: 16px 18px 18px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+    }
+    .panelBody p{
+      margin:0;
+      color: var(--muted);
+      line-height:1.55;
+      font-size: 14px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .field label{
+      font-size: 12px;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      color: var(--muted);
+    }
+    .field input{
+      width:100%;
+      padding: 14px 14px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(10,14,24,.55);
+      color: var(--text);
+      outline:none;
+      font-size: 16px;
+    }
+    .field input::placeholder{ color: rgba(255,255,255,.44); }
+
+    .panelActions{
+      display:flex;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap:wrap;
+      margin-top: 6px;
+    }
+    .mini{
+      color: var(--muted);
+      font-size: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom: calc(16px + var(--safeB));
+      transform: translateX(-50%) translateY(6px);
+      padding: 12px 14px;
+      border-radius: 999px;
+      background: rgba(10,14,24,.84);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 28px 90px rgba(0,0,0,.55);
+      color: var(--text);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .20s ease, transform .20s ease;
+      z-index: 80;
+      max-width: calc(100vw - 28px);
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 520px){
+      .brand{ padding: 9px 10px; }
+      .iconBtn{ width: 42px; height: 42px; }
+      .bubble{ padding: 13px 13px 11px; }
+      .choices{ gap: 9px; }
+      .choice{ flex: 1 1 100%; }
+      .primaryRow{ justify-content:stretch; }
+      .btn{ width: 100%; justify-content:center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="fx"></canvas>
+    <div class="veil"></div>
+
+    <!-- Intro -->
+    <div class="overlay" id="intro">
+      <div class="panel">
+        <div class="panelTop">
+          <div class="k">fullscreen storybook • tamil</div>
+          <div class="h">மழை நிமிடம்</div>
+        </div>
+        <div class="panelBody">
+          <p>
+            இது ஒரு குறுகிய கதை. ஒவ்வொரு திரையிலும் ஒரு <b>சிறிய சம்பவம்</b> மட்டும்.
+            வாசிக்க நேரம் இருக்கும். பிறகு மட்டும் தேர்வு செய்யலாம்.
+          </p>
+          <p>
+            நீ தேர்வு செய்வது கதையை மாற்றும் — ஆனால் பாடம் தெளிவாக மனதில் நின்று போகும்.
+          </p>
+
+          <div class="field">
+            <label>உன் பெயர் (விருப்பம்)</label>
+            <input id="youName" placeholder="உதா: தினகர் / மீனா / கவி" maxlength="18" />
+          </div>
+
+          <div class="panelActions">
+            <div class="mini">
+              <span><span class="kbd">Space</span> அடுத்து</span>
+              <span><span class="kbd">R</span> மீண்டும்</span>
+              <span>•</span>
+              <span>தேர்வு வந்தால்: பொறுமையாக வாசி.</span>
+            </div>
+            <button class="btn primary" id="startBtn">தொடங்கலாம்</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD + Content -->
+    <div class="hud">
+      <div class="topRow">
+        <div class="brand">
+          <div class="k" id="kicker">மழை நகரம் • ஒரு இரவு</div>
+          <div class="t" id="chapterTitle">—</div>
+        </div>
+        <div class="hudBtns">
+          <button class="iconBtn" id="soundBtn" aria-pressed="false" title="ஒலி (விருப்பம்)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5 6.8 8.2H4a2 2 0 0 0-2 2v3.6a2 2 0 0 0 2 2h2.8L11 19V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M19 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>
+            </svg>
+          </button>
+          <button class="iconBtn" id="restartBtn" title="மீண்டும்">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.35-5.65" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M20 4v6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="center">
+        <div class="dots" id="dots" aria-hidden="true"></div>
+
+        <div class="bubble" id="bubble">
+          <div class="head">
+            <div class="who">
+              <div class="avatar" id="avatar" aria-hidden="true"></div>
+              <div class="name" id="speaker">—</div>
+            </div>
+            <div class="meta" id="meta">படி —</div>
+          </div>
+          <div class="line" id="line">—</div>
+          <div class="sub" id="sub">—</div>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <div class="meterWrap">
+          <div class="meter"><div id="meterFill"></div></div>
+          <div class="meterText" id="meterText">வாசிக்க நேரம்…</div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="primaryRow" id="primaryRow">
+          <button class="btn good" id="continueBtn" disabled>தொடர்</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">—</div>
+  </div>
+
+<script>
+(() => {
+  // -----------------------------
+  // Tiny utilities
+  // -----------------------------
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+  const now = ()=>performance.now();
+
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(()=>el.classList.remove("show"), 1200);
+  }
+
+  // -----------------------------
+  // Story graph (immersive, short)
+  // -----------------------------
+  const story = {
+    title: "மழை நிமிடம்",
+    kicker: "மழை நகரம் • ஒரு இரவு",
+    nodes: {
+      start: {
+        chap: "அத்தியாயம் 1 • நேர்மை",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: (p)=> `மழை சாலையை சாயம் போல் மின்ன வைக்கிறது.\nநீ ஒரு பஸ் நிறுத்தத்தில் நின்றிருக்கிறாய்.`,
+        sub: "ஒரு சிறிய விஷயம்… பெரிய பழக்கத்தை உருவாக்கும்.",
+        bg: "street",
+        next: "wallet_found"
+      },
+
+      wallet_found: {
+        chap: "அத்தியாயம் 1 • நேர்மை",
+        speaker: ()=> "மீனா",
+        role: "friend",
+        text: ()=> `"என் பணப்பை… இங்கே இருந்ததா? நான் தேடிக்கிட்டே இருக்கேன்…"`,
+        sub: "நீ கீழே பார்த்தாய்.",
+        bg: "street",
+        next: "wallet_choice"
+      },
+
+      wallet_choice: {
+        chap: "அத்தியாயம் 1 • நேர்மை",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `உன் காலடியில் பணப்பை இருக்கிறது.\nஉன் மனசில் இரண்டு குரல்கள்.`,
+        sub: "வாசித்து முடிந்ததும் தேர்வு திறக்கும்.",
+        bg: "street",
+        choices: [
+          { id:"give", t:"உடனே கொடு", s:"‘இதோ’ என்று நேராக கொடு.", tone:"good", to:"wallet_good" },
+          { id:"hide", t:"சற்று மறை", s:"‘நான் பார்க்கல’ என்று சொல்ல நினை.", tone:"bad", to:"wallet_bad" }
+        ]
+      },
+
+      wallet_good: {
+        chap: "அத்தியாயம் 1 • நேர்மை",
+        speaker: ()=> "மீனா",
+        role: "friend",
+        text: ()=> `"அய்யோ… நன்றி! இதுல என் கார்டுகள் எல்லாம் இருந்தது."`,
+        sub: "பாடம்: நேர்மை = பயமில்லாத மனசு.",
+        bg: "shop",
+        next: "kindness_intro",
+        learn: "நேர்மை: சிறிய விஷயத்திலும் உண்மை தேர்வு செய்தால் மனசு இலகுவாகும்."
+      },
+
+      wallet_bad: {
+        chap: "அத்தியாயம் 1 • நேர்மை",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `நீ மறைத்த உடனே… உன் உள்ளுக்குள் ஒரு “கடுப்பு” சத்தம்.\nஅது வெளியே யாருக்கும் தெரியாது.\nஆனால் உனக்குத் தெரியும்.`,
+        sub: "பாடம்: உண்மையை தள்ளிப்போடுவது மனசுக்கு சுமை.",
+        bg: "shop",
+        next: "kindness_intro",
+        learn: "நேர்மை: உண்மை தவிர்க்கும் தருணமே மனசை கனமாக்கும்—திருத்தலாம்."
+      },
+
+      kindness_intro: {
+        chap: "அத்தியாயம் 2 • அன்பு",
+        speaker: ()=> "வழி ஓரம் ஒரு பிள்ளை",
+        role: "kid",
+        text: ()=> `"அண்ணா/அக்கா… குடை இல்லை… வீட்டுக்கு போக முடியல…"`,
+        sub: "நீயும் அவசரம். உன்னிடம் ஒரே குடை.",
+        bg: "gate",
+        next: "kindness_choice"
+      },
+
+      kindness_choice: {
+        chap: "அத்தியாயம் 2 • அன்பு",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `இந்த நேரத்தில், நீ எப்படி நடக்கப் போகிறாய்?`,
+        sub: "தேர்வுகள் ‘காட்சி’ போல சிறியது. ஆனால் தாக்கம் பெரியது.",
+        bg: "gate",
+        choices: [
+          { id:"share", t:"குடையை பகிர்", s:"“வா… சற்றே நனைந்தாலும் பரவாயில்லை.”", tone:"good", to:"kindness_good" },
+          { id:"guide", t:"திசை சொல்லி உதவு", s:"“அங்க ஒரு அடைக்கலம் இருக்கும்.”", tone:"neu", to:"kindness_neu" }
+        ]
+      },
+
+      kindness_good: {
+        chap: "அத்தியாயம் 2 • அன்பு",
+        speaker: ()=> "பிள்ளை",
+        role: "kid",
+        text: ()=> `"நன்றி… எனக்கு பயமா இருந்தது."`,
+        sub: "பாடம்: கருணை = உன் வசதியில் இருந்து சிறிது பகிர்தல்.",
+        bg: "gate",
+        next: "patience_intro",
+        learn: "அன்பு: பகிரும் செயல் ஒருவரின் நாள் முழுக்க தாங்கும்."
+      },
+
+      kindness_neu: {
+        chap: "அத்தியாயம் 2 • அன்பு",
+        speaker: ()=> "நரேஷன்",
+        role: "narrator",
+        text: ()=> `நீ உதவினாய்.\nஅது சிறியது போல தோன்றலாம்…\nஆனால் ஒருவருக்கு அது ‘திசை’.`,
+        sub: "பாடம்: குறைந்தபட்ச உதவியும் மதிப்புள்ளது—ஆனால் மேலும் செய்யலாம்.",
+        bg: "gate",
+        next: "patience_intro",
+        learn: "உதவி: வழிகாட்டுதலும் ஒரு உதவி. (அடுத்த முறை இன்னும் நல்லது செய்ய முடியும்.)"
+      },
+
+      patience_intro: {
+        chap: "அத்தியாயம் 3 • பொறுமை",
+        speaker: ()=> "தேநீர் கடை",
+        role: "narrator",
+        text: ()=> `ஒரு சிறு கடையில் வரிசை.\nமுன்னால் ஒருவர் மெதுவாக பணம் தேடுகிறார்.`,
+        sub: "உன் உள்ளே வேகம்… வெளியே நிமிடம்.",
+        bg: "line",
+        next: "patience_choice"
+      },
+
+      patience_choice: {
+        chap: "அத்தியாயம் 3 • பொறுமை",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `உன் மனசு சொல்கிறது: “சீக்கிரம்!”\nநீ என்ன செய்வாய்?`,
+        sub: "இங்கே தான் ‘கட்டுப்பாடு’ தொடங்குகிறது.",
+        bg: "line",
+        choices: [
+          { id:"breathe", t:"3 மூச்சுகள்", s:"ஆழமாக மூச்சு. அமைதி தேர்வு.", tone:"good", to:"patience_good" },
+          { id:"snap", t:"கடுப்பாக பேசு", s:"“சீக்கிரம் பண்ணுங்க!” என்று சொல்ல நினை.", tone:"bad", to:"patience_bad" }
+        ]
+      },
+
+      patience_good: {
+        chap: "அத்தியாயம் 3 • பொறுமை",
+        speaker: ()=> "பாட்டி",
+        role: "elder",
+        text: ()=> `"நீ வேகமாக ஓடினால் மட்டும் வாழ்க்கை வேகமாவதில்லை.\nசரியான வேகம்… பொறுமை."`,
+        sub: "பாடம்: பொறுமை = உன் கட்டுப்பாடு.",
+        bg: "line",
+        next: "gratitude_intro",
+        learn: "பொறுமை: உள்ளுக்குள்ள வேகத்தை குறைத்தால் உலகம் மென்மையாகும்."
+      },
+
+      patience_bad: {
+        chap: "அத்தியாயம் 3 • பொறுமை",
+        speaker: ()=> "நரேஷன்",
+        role: "narrator",
+        text: ()=> `உன் வார்த்தை காற்றில் போகும்.\nஆனால் ஒருவரின் மனதில் அது நீண்ட நேரம் தங்கும்.\n(இதை திருத்தலாம்.)`,
+        sub: "பாடம்: கடுப்பு நேரத்தை வெல்லாது; உறவை உடைக்கும்.",
+        bg: "line",
+        next: "gratitude_intro",
+        learn: "பொறுமை: கடுப்புக்கு பதிலாக அமைதியை தேர்வு செய்தால் உறவுகள் காப்பாற்றப்படும்."
+      },
+
+      gratitude_intro: {
+        chap: "அத்தியாயம் 4 • நன்றி",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `வீட்டுக்கு திரும்புகிறாய்.\nஜன்னலில் மழை இசை.\nகையில் ஒரு சூடான கப்.`,
+        sub: "இப்போது… ஒரே நிமிடம் நிறுத்து.",
+        bg: "home",
+        next: "gratitude_choice"
+      },
+
+      gratitude_choice: {
+        chap: "அத்தியாயம் 4 • நன்றி",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `நீ இன்று ‘நன்றி’ சொல்வாயா?\n(மனம் கவனிக்க ஆரம்பித்தால், வாழ்க்கை மாறும்.)`,
+        sub: "வாசித்த பின் தேர்வு திறக்கும்.",
+        bg: "home",
+        choices: [
+          { id:"say3", t:"3 நன்றிகள்", s:"“இன்று நான் நன்றி சொல்லும் 3 விஷயங்கள்…”", tone:"good", to:"gratitude_good" },
+          { id:"skip", t:"விடு", s:"“சாதாரணம் தான்” என்று கடந்து போ.", tone:"neu", to:"gratitude_neu" }
+        ]
+      },
+
+      gratitude_good: {
+        chap: "முடிவு • உன் பாடங்கள்",
+        speaker: ()=> "மீனா (மெசேஜ்)",
+        role: "friend",
+        text: ()=> `"இன்று நீ செய்த ஒரு நல்ல செயல்… எனக்கு நினைவா இருக்கு."`,
+        sub: "பாடம்: நன்றி = மகிழ்ச்சியின் சாவி. (மீண்டும் வாசிக்கலாம்.)",
+        bg: "home",
+        next: "end",
+        learn: "நன்றி: ‘குறை’ பார்க்கும் மனம் ‘நிறை’ பார்க்கத் தொடங்கும்."
+      },
+
+      gratitude_neu: {
+        chap: "முடிவு • உன் பாடங்கள்",
+        speaker: ()=> "நரேஷன்",
+        role: "narrator",
+        text: ()=> `நன்றி சொல்லாத நாளிலும் நல்லது நடக்கும்.\nஆனால் நன்றி சொன்னால்… மனம் நன்றாகும்.`,
+        sub: "பாடம்: நன்றி = தினமும் பயிற்சி.",
+        bg: "home",
+        next: "end",
+        learn: "நன்றி: சொல்லும் பழக்கம் உருவானால் மனம் மென்மையாகும்."
+      },
+
+      end: {
+        chap: "முடிவு",
+        speaker: (p)=> p.you,
+        role: "you",
+        text: ()=> `இன்று நீ கற்றது:\n• நேர்மை\n• அன்பு\n• பொறுமை\n• நன்றி\n\nமழை இன்னும் விழும்…\nஆனால் உன் உள்ளே ஒரு ஒளி குடை திறக்கும்.`,
+        sub: "விருப்பம்: மீண்டும் தொடங்கு — வேறு தேர்வுகளுடன்.",
+        bg: "street",
+        end: true
+      }
+    },
+    orderDots: ["wallet_choice","kindness_choice","patience_choice","gratitude_choice"]
+  };
+
+  // -----------------------------
+  // State
+  // -----------------------------
+  const state = {
+    running: false,
+    you: "நீ",
+    nodeId: "start",
+    unlocked: false,
+    unlockAt: 0,
+    holdMs: 0,
+    learned: [],
+    audioOn: false,
+    bg: "street",
+    choiceMode: false,
+  };
+
+  // -----------------------------
+  // Canvas visuals (immersive rain city)
+  // -----------------------------
+  const canvas = $("fx");
+  const ctx = canvas.getContext("2d");
+  let W=0,H=0,dpr=1;
+  let drops = [];
+  let lastT = 0;
+
+  function resize(){
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.floor(window.innerWidth * dpr);
+    H = Math.floor(window.innerHeight * dpr);
+    canvas.width = W; canvas.height = H;
+  }
+  window.addEventListener("resize", resize);
+
+  function initRain(){
+    drops = [];
+    const n = Math.floor((W*H)/(dpr*dpr) / 14000); // density
+    for(let i=0;i<n;i++){
+      drops.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        vx: (-0.35 + Math.random()*0.25) * dpr,
+        vy: (7 + Math.random()*11) * dpr,
+        len: (10 + Math.random()*20) * dpr,
+        a: 0.14 + Math.random()*0.28
+      });
+    }
+  }
+
+  function drawBackdrop(bg, t){
+    // base
+    const g = ctx.createLinearGradient(0,0,0,H);
+    if (bg==="street"){
+      g.addColorStop(0, "rgba(14,26,58,1)");
+      g.addColorStop(1, "rgba(7,12,24,1)");
+    } else if (bg==="shop"){
+      g.addColorStop(0, "rgba(18,32,68,1)");
+      g.addColorStop(1, "rgba(7,12,24,1)");
+    } else if (bg==="gate"){
+      g.addColorStop(0, "rgba(12,28,60,1)");
+      g.addColorStop(1, "rgba(6,10,20,1)");
+    } else if (bg==="line"){
+      g.addColorStop(0, "rgba(10,24,54,1)");
+      g.addColorStop(1, "rgba(6,10,20,1)");
+    } else { // home
+      g.addColorStop(0, "rgba(12,22,44,1)");
+      g.addColorStop(1, "rgba(5,8,16,1)");
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // soft blobs
+    const blob = (x,y,r,a, hue="147,197,253") => {
+      const gg = ctx.createRadialGradient(x,y,0,x,y,r);
+      gg.addColorStop(0, `rgba(${hue},${a})`);
+      gg.addColorStop(1, `rgba(${hue},0)`);
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    };
+    blob(W*0.18, H*0.16, Math.min(W,H)*0.38, 0.12, "147,197,253");
+    blob(W*0.88, H*0.20, Math.min(W,H)*0.42, 0.08, "134,239,172");
+
+    // skyline
+    const baseY = H*0.62;
+    ctx.fillStyle = "rgba(0,0,0,.22)";
+    for(let i=0;i<12;i++){
+      const bw = (W*0.05 + (i%3)*W*0.02);
+      const bh = (H*0.16 + (i%5)*H*0.06);
+      const x = i*(W*0.085) - (W*0.05);
+      ctx.fillRect(x, baseY-bh, bw, bh);
+    }
+
+    // street sheen
+    const sheen = ctx.createLinearGradient(0, baseY, 0, H);
+    sheen.addColorStop(0, "rgba(255,255,255,.07)");
+    sheen.addColorStop(1, "rgba(255,255,255,.00)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, baseY, W, H-baseY);
+
+    // subtle "window" light
+    ctx.globalAlpha = 0.22;
+    for(let i=0;i<30;i++){
+      const x = Math.random()*W;
+      const y = baseY - Math.random()*H*0.35;
+      ctx.fillStyle = "rgba(255,255,255,.18)";
+      ctx.fillRect(x, y, 2.2*dpr, 6*dpr);
+    }
+    ctx.globalAlpha = 1;
+
+    // two characters silhouettes
+    const sway = Math.sin(t*0.002) * 2*dpr;
+    drawPerson(W*0.30, baseY + sway, 1.18*dpr, true);
+    drawPerson(W*0.64, baseY - sway, 1.14*dpr, bg!=="home");
+  }
+
+  function drawPerson(x,y, scale, umbrella){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(scale,scale);
+
+    // shadow
+    ctx.fillStyle = "rgba(0,0,0,.26)";
+    ctx.beginPath(); ctx.ellipse(0, 22*dpr, 24*dpr, 8*dpr, 0, 0, Math.PI*2); ctx.fill();
+
+    // body
+    ctx.fillStyle = "rgba(255,255,255,.10)";
+    roundRect(-18*dpr, -4*dpr, 36*dpr, 34*dpr, 10*dpr);
+    ctx.fill();
+
+    // head
+    ctx.fillStyle = "rgba(255,255,255,.14)";
+    ctx.beginPath(); ctx.arc(0, -18*dpr, 14*dpr, 0, Math.PI*2); ctx.fill();
+
+    // umbrella
+    if (umbrella){
+      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      ctx.lineWidth = 2.2*dpr;
+      ctx.beginPath(); ctx.moveTo(10*dpr, -10*dpr); ctx.lineTo(26*dpr, -46*dpr); ctx.stroke();
+
+      const ug = ctx.createRadialGradient(26*dpr, -62*dpr, 0, 26*dpr, -62*dpr, 34*dpr);
+      ug.addColorStop(0, "rgba(147,197,253,.30)");
+      ug.addColorStop(1, "rgba(147,197,253,.08)");
+      ctx.fillStyle = ug;
+      ctx.beginPath();
+      ctx.arc(26*dpr, -62*dpr, 34*dpr, Math.PI, 0);
+      ctx.closePath(); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function roundRect(x,y,w,h,r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+  }
+
+  function stepRain(dt){
+    for(const d of drops){
+      d.x += d.vx*dt;
+      d.y += d.vy*dt;
+      if (d.y > H+40*dpr){ d.y = -40*dpr; d.x = Math.random()*W; }
+      if (d.x < -40*dpr) d.x = W+40*dpr;
+      if (d.x > W+40*dpr) d.x = -40*dpr;
+    }
+  }
+
+  function drawRain(){
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 1.3*dpr;
+    ctx.beginPath();
+    for(const d of drops){
+      ctx.globalAlpha = d.a;
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 2*dpr, d.y - d.len);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(t){
+    const dt = clamp((t - lastT) / 16.67, 0.2, 2.0);
+    lastT = t;
+
+    drawBackdrop(state.bg || "street", t);
+    stepRain(dt);
+    drawRain();
+
+    requestAnimationFrame(loop);
+  }
+
+  // -----------------------------
+  // Optional ambient audio (user gesture required)
+  // -----------------------------
+  let audioCtx = null, noiseNode = null, gainNode = null, lp = null;
+
+  function startAudio(){
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = 2 * audioCtx.sampleRate;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) output[i] = (Math.random() * 2 - 1);
+
+    noiseNode = audioCtx.createBufferSource();
+    noiseNode.buffer = noiseBuffer;
+    noiseNode.loop = true;
+
+    lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 900;
+
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.0;
+
+    noiseNode.connect(lp);
+    lp.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    noiseNode.start(0);
+
+    // gentle fade in
+    const t = audioCtx.currentTime;
+    gainNode.gain.setValueAtTime(0.0, t);
+    gainNode.gain.linearRampToValueAtTime(0.06, t + 0.8);
+  }
+
+  function stopAudio(){
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    gainNode.gain.cancelScheduledValues(t);
+    gainNode.gain.setValueAtTime(gainNode.gain.value, t);
+    gainNode.gain.linearRampToValueAtTime(0.0, t + 0.4);
+  }
+
+  // -----------------------------
+  // UI rendering + timing
+  // -----------------------------
+  const bubbleEl = $("bubble");
+  const speakerEl = $("speaker");
+  const lineEl = $("line");
+  const subEl = $("sub");
+  const metaEl = $("meta");
+  const chapterTitleEl = $("chapterTitle");
+  const kickerEl = $("kicker");
+  const choicesEl = $("choices");
+  const continueBtn = $("continueBtn");
+  const meterFill = $("meterFill");
+  const meterText = $("meterText");
+  const dotsEl = $("dots");
+  const avatarEl = $("avatar");
+
+  function holdMsFor(text){
+    const n = (text || "").replace(/\s+/g," ").trim().length;
+    const ms = 1800 + n * 42;
+    return clamp(ms, 2600, 9000);
+  }
+
+  function buildDots(currentNodeId){
+    dotsEl.innerHTML = "";
+    const idx = story.orderDots.findIndex(id => id === currentNodeId);
+    story.orderDots.forEach((id,i)=>{
+      const d = document.createElement("div");
+      d.className = "dot";
+      if (i < idx) d.classList.add("done");
+      if (i === idx) d.classList.add("on");
+      dotsEl.appendChild(d);
+    });
+  }
+
+  function avatarSvg(role){
+    const color = role === "you" ? "rgba(147,197,253,.95)"
+                : role === "friend" ? "rgba(134,239,172,.95)"
+                : role === "elder" ? "rgba(253,230,138,.95)"
+                : role === "kid" ? "rgba(252,165,165,.95)"
+                : "rgba(255,255,255,.80)";
+    return `
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 21a8 8 0 1 0-16 0" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M12 12a4.2 4.2 0 1 0-4.2-4.2A4.2 4.2 0 0 0 12 12Z" stroke="${color}" stroke-width="1.8"/>
+      </svg>
+    `;
+  }
+
+  function bubbleAlign(role){
+    if (role === "you") return "right";
+    if (role === "narrator") return "center";
+    return "left";
+  }
+
+  function renderNode(nodeId){
+    const node = story.nodes[nodeId];
+    if (!node) return;
+
+    state.nodeId = nodeId;
+    state.bg = node.bg || "street";
+    state.choiceMode = !!node.choices;
+
+    // Titles
+    chapterTitleEl.textContent = node.chap || story.title;
+    kickerEl.textContent = story.kicker;
+
+    // Speaker text
+    const who = (typeof node.speaker === "function") ? node.speaker({you: state.you}) : node.speaker;
+    speakerEl.textContent = who || "—";
+    lineEl.textContent = (typeof node.text === "function") ? node.text({you: state.you}) : (node.text || "");
+    subEl.textContent  = node.sub || "";
+
+    // Meta
+    metaEl.textContent = node.end ? "முடிவு" : (node.choices ? "தேர்வு" : "தொடர்");
+    buildDots(nodeId);
+
+    // Bubble animation + alignment
+    bubbleEl.classList.remove("left","right","center","show");
+    bubbleEl.classList.add(bubbleAlign(node.role || "narrator"));
+    avatarEl.innerHTML = avatarSvg(node.role || "narrator");
+
+    // Reset buttons
+    choicesEl.innerHTML = "";
+    continueBtn.textContent = node.end ? "மீண்டும் தொடங்கு" : "தொடர்";
+    continueBtn.disabled = true;
+
+    // Timer
+    state.unlocked = false;
+    const ms = holdMsFor(lineEl.textContent);
+    state.holdMs = ms;
+    state.unlockAt = now() + ms;
+    meterFill.style.width = "0%";
+    meterText.textContent = `வாசிக்க நேரம்… (${Math.ceil(ms/1000)} வி.)`;
+
+    // Prepare choices (disabled until unlock)
+    if (node.choices){
+      node.choices.forEach(c=>{
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.type = "button";
+        btn.disabled = true;
+
+        const tag = document.createElement("div");
+        tag.className = "tag " + (c.tone==="good"?"good":(c.tone==="bad"?"bad":"neu"));
+        tag.textContent = c.tone==="good" ? "நல்லது" : (c.tone==="bad" ? "கவனம்" : "சரி");
+        btn.appendChild(tag);
+
+        const t = document.createElement("div");
+        t.className = "t";
+        t.textContent = c.t;
+        const s = document.createElement("div");
+        s.className = "s";
+        s.textContent = c.s;
+
+        btn.appendChild(t);
+        btn.appendChild(s);
+
+        btn.addEventListener("click", ()=> choose(c));
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    // show bubble after layout
+    requestAnimationFrame(()=> bubbleEl.classList.add("show"));
+  }
+
+  function unlockIfReady(){
+    if (!state.running) return;
+    const t = now();
+    const start = state.unlockAt - state.holdMs;
+    const p = clamp((t - start) / state.holdMs, 0, 1);
+    meterFill.style.width = Math.round(p*100) + "%";
+
+    if (!state.unlocked && t >= state.unlockAt){
+      state.unlocked = true;
+
+      const node = story.nodes[state.nodeId];
+      if (node?.choices){
+        // enable choices, keep continue disabled until they pick
+        Array.from(choicesEl.children).forEach(ch => ch.disabled = false);
+        continueBtn.disabled = true;
+        meterText.textContent = "தேர்வு செய்யலாம்.";
+      } else {
+        continueBtn.disabled = false;
+        meterText.textContent = "தொடரலாம்.";
+      }
+      toast("தயார் ✅");
+    }
+  }
+
+  function choose(choice){
+    // record learning (from current node target or current node)
+    const target = story.nodes[choice.to];
+    if (target?.learn) state.learned.push(target.learn);
+
+    // feedback toast
+    if (choice.tone === "good") toast("நல்ல தேர்வு 🌿");
+    else if (choice.tone === "bad") toast("இதை திருத்தலாம் ✨");
+    else toast("சரி.");
+
+    // lock choices after choose
+    Array.from(choicesEl.children).forEach(ch => ch.disabled = true);
+
+    // move to consequence node
+    renderNode(choice.to);
+  }
+
+  function continueFlow(){
+    const node = story.nodes[state.nodeId];
+    if (!node) return;
+
+    if (node.end){
+      restart(true);
+      return;
+    }
+
+    if (node.choices){
+      // choices require click; continue stays disabled
+      return;
+    }
+
+    if (node.next){
+      renderNode(node.next);
+    }
+  }
+
+  // -----------------------------
+  // Restart / Start
+  // -----------------------------
+  function restart(keepName){
+    const youInput = $("youName");
+    if (!keepName){
+      youInput.value = "";
+      state.you = "நீ";
+    }
+    renderNode("start");
+    toast("மீண்டும் தொடங்கியது");
+  }
+
+  function start(){
+    const n = ($("youName").value || "").trim();
+    state.you = n ? n : "நீ";
+    state.running = true;
+
+    $("intro").classList.add("hidden");
+    renderNode("start");
+    toast("கதை தொடங்கியது");
+  }
+
+  // -----------------------------
+  // Events
+  // -----------------------------
+  $("startBtn").addEventListener("click", start);
+
+  $("restartBtn").addEventListener("click", ()=>restart(true));
+
+  $("soundBtn").addEventListener("click", async (e)=>{
+    const btn = e.currentTarget;
+    const on = btn.getAttribute("aria-pressed") === "true";
+    if (!on){
+      try{
+        startAudio();
+        if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+        btn.setAttribute("aria-pressed","true");
+        state.audioOn = true;
+        toast("ஒலி: ON");
+      }catch{
+        toast("ஒலி இயங்கவில்லை");
+      }
+    } else {
+      stopAudio();
+      btn.setAttribute("aria-pressed","false");
+      state.audioOn = false;
+      toast("ஒலி: OFF");
+    }
+  });
+
+  // Tap anywhere to continue (only when unlocked and not choice node)
+  document.addEventListener("pointerdown", (e)=>{
+    const introVisible = !$("intro").classList.contains("hidden");
+    if (introVisible) return;
+
+    // avoid clicks on buttons/choices
+    const target = e.target;
+    if (target.closest(".choice") || target.closest(".btn") || target.closest(".iconBtn")) return;
+
+    const node = story.nodes[state.nodeId];
+    if (!state.unlocked) return;
+    if (node?.choices) return;
+    continueFlow();
+  });
+
+  $("continueBtn").addEventListener("click", ()=>{
+    if (!state.unlocked) return;
+    continueFlow();
+  });
+
+  window.addEventListener("keydown", (e)=>{
+    const introVisible = !$("intro").classList.contains("hidden");
+    if (introVisible){
+      if (e.code === "Space"){ e.preventDefault(); start(); }
+      return;
+    }
+    if (e.key.toLowerCase() === "r"){ e.preventDefault(); restart(true); }
+    if (e.code === "Space"){
+      e.preventDefault();
+      const node = story.nodes[state.nodeId];
+      if (!state.unlocked) return;
+      if (node?.choices) return;
+      continueFlow();
+    }
+  });
+
+  // -----------------------------
+  // Boot
+  // -----------------------------
+  function boot(){
+    resize();
+    initRain();
+    requestAnimationFrame(loop);
+    setInterval(unlockIfReady, 70);
+
+    // idle labels before start
+    $("chapterTitle").textContent = story.title;
+    $("kicker").textContent = story.kicker;
+
+    // dots placeholder
+    $("dots").innerHTML = "";
+    for(let i=0;i<story.orderDots.length;i++){
+      const d=document.createElement("div");
+      d.className="dot";
+      $("dots").appendChild(d);
+    }
+
+    // ensure bubble hidden until story starts
+    bubbleEl.classList.remove("show");
+    meterText.textContent = "தொடங்க தயாரா?";
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
